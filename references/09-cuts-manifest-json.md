@@ -1,21 +1,19 @@
 # 09 — cuts_manifest JSON：节奏时间轴的生成与读取（audio-lyric-splitter 能力）
 
-> 本 reference 使本 skill 具备 `audio-lyric-splitter` 的完整能力：从音频（+SRT 歌词）生成 **节奏时间轴 JSON（cuts_manifest）**，再以该 JSON 为时序底稿反推/创作分段 H3 提示词。视频反推任务中，本 JSON 用于把 onset 卡点升级为**完整节拍网格 + 字位时间轴**；纯音频创作任务中它是唯一时序来源。
+> 本 reference 使本 skill 具备 `audio-lyric-splitter` 的完整能力：从音频（+SRT 歌词）生成 **节奏时间轴 JSON（cuts_manifest）**，再以该 JSON 为时序底稿反推/创作分段 H3 提示词。
+> **任务分流（用户定稿 2026-11-27）：反推任务不切割**——节奏底稿只有 onset 实测或素材方提供的 manifest，不跑 ASR 切歌、不实切音频；**三步管线（含实切+zip）仅用于音频创作任务**（整首歌→多段 MV 素材）。视频反推任务中，本 JSON/onset 网格用于把卡点升级为**完整节拍网格 + 字位时间轴**。
 
-## 0. 什么时候走 JSON 管线（决策门）
+## 0. 决策门（反推 vs 创作）
 
-| 任务形态 | 是否生成 cuts_manifest |
-|---|---|
-| 反推目标：固定节拍 BGM、需要逐拍编舞/分段创作 | **是**（Step 3B） |
-| 反推目标：自由散板/无 BGM/环境声 | 否——onset_probe 锚点即可（禁止写 BPM） |
-| 音频创作任务：用户提供整首歌+歌词，要做多段 MV | **是**（先 split 后反推/创作） |
-| 用户已提供 cuts_manifest JSON | 直接读取（§2），跳过生成 |
+| 任务形态 | 切割？ | 节奏底稿来源 |
+|---|---|---|
+| **视频反推**（本 skill 主场景） | **否——一律不切割** | ①素材方提供的 cuts_manifest JSON（读 §2）②无 JSON → Step 3 `onset_probe.py` 实测（拍速二分判别+置信分层），分段边界按乐句/动作变化/气口确定；散板禁写 BPM |
+| **音频创作任务**（整首歌→多段 MV 素材，如案例 026/027/030 切歌） | **是**——走 §1 三步管线，实切+zip | 切割产出 manifest：segments 时间轴/lyric_events/beats/drum_events |
+| 自由散板/无 BGM（任何任务） | 否 | onset 锚点即可，禁止写 BPM |
 
-**只出 JSON、不切割模式（反推任务默认）**：反推对象是视频时，音频只是节奏参考——只跑步骤 1-2（SRT/ASR + analyze_audio）产出 **manifest JSON（含 segments 时间轴/lyric_events/beats/drum_events）供下一步反推使用**；跳过 `cut_by_lyrics.py` 的实切与 zip 打包（如需段长度规划可跑 `--plan` 只看方案）。切割+zip 仅在用户要求"把整首歌切成 H3 多段素材"时执行。
+## 1. 生成 cuts_manifest（三步管线，仅音频创作任务）
 
-## 1. 生成 cuts_manifest（三步管线）
-
-依赖：`numpy`+`scipy`（分析）；`ffmpeg/ffprobe`；ASR 需 `mediakit-cli`。脚本位于 `audio-lyric-splitter/scripts/`（跨 skill 调用，路径以该 skill 安装目录为准）。
+依赖：`numpy`+`scipy`（分析）；`ffmpeg/ffprobe`；ASR 需 `mediakit-cli`。脚本位于 `audio-lyric-splitter/scripts/`（跨 skill 调用，路径以该 skill 安装目录为准）。**反推任务不进入本节。**
 
 ### 步骤 1 — 获取逐句歌词 SRT（有 SRT 跳过）
 ```

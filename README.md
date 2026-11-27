@@ -5,7 +5,7 @@ Forensically reverse-engineer a reference video into a complete, ready-to-paste 
 ## What it does
 
 - **Visual understanding protocol** — capability gating (`BLOCKED/PARTIAL/COMPLETE`, audio four-state), five-pass reading with continuous-coverage and tail-third recheck, fact ledger (`observed / uncertain / user_requested`) + gap table that never leaks into prompts, visible-form vs cause separation, seven-stage contact verification, entity minimal state chains, and a narrative restate-confirm gate before any prompt is compiled (`references/11`).
-- **Rhythm-timeline JSON pipeline** — `cuts_manifest.json` from the audio-lyric-splitter three-step flow (ASR lyrics / BPM beat grid / lyric-safe DP splitting at 10–15s), with three-timezone discipline (global / local / beat-index) and JSON→segmented dance-MV methodology (`references/09`, `references/10`).
+- **Rhythm-timeline JSON pipeline** — `cuts_manifest.json` from the audio-lyric-splitter three-step flow (ASR lyrics / BPM beat grid / lyric-safe DP splitting at 10–15s) **for audio-creation tasks (song→segmented assets); video reverse-engineering tasks never cut** — they read a supplied manifest or measure onset timing — with three-timezone discipline (global / local / beat-index) and JSON→segmented dance-MV methodology (`references/09`, `references/10`).
 - **Dense frame forensics** — sparse contact sheet builds the skeleton; 4–8fps dense extraction on ambiguous windows adjudicates between competing plot/camera hypotheses; full-res key frames and timecode-burned sheets for final confirmation.
 - **Film-type → camera state-machine triage** — classifies every clip as (A) continuous take, (B) editorial snap-lock (`HARD LOCK ↔ INSTANT BURST`, two mutually exclusive states) or (C) multi-shot montage (named camera setups + cut discipline), so you never suppress real cuts with a lock/burst template or let a static hero frame drift.
 - **Music onset / card-point sync** — beyond the 0.5s RMS envelope, `onset_probe.py` detects graded note onsets (numpy+scipy only, no librosa) and reconciles every cut / freeze / impact / volley / aura-burst to a strong accent; distinguishes fixed tempo from free-tempo rubato (no fake BPM), and filters out muzzle-flash/explosion false cuts.
@@ -46,7 +46,7 @@ video-to-h3-prompt/
 │   ├── 06-film-type-and-state-machine.md  # A/B/C triage, LOCK↔BURST, named setups, countable impacts, Roll, anti-hallucination skeleton
 │   ├── 07-onset-and-card-points.md   # onset detection, rubato vs fixed tempo, card-point table, false-cut filtering, timecode grids
 │   ├── 08-multi-image-and-segmentation.md # multi-image all-purpose lock, zero-appearance rule, >15s splitting, hand-off
-│   ├── 09-cuts-manifest-json.md      # rhythm-timeline JSON pipeline: ASR/BPM grid/lyric-safe DP, manifest schema, rubato rules
+│   ├── 09-cuts-manifest-json.md      # rhythm-timeline JSON: generate (creation tasks) / read (reverse tasks never cut), manifest schema, rubato rules
 │   ├── 10-json-to-mv-methodology.md  # JSON -> segmented dance-MV methodology: Ref2VA six-field templates, NO DEGREE LAW, five-layer self-check
 │   ├── 11-visual-understanding-protocol.md # capability gating, five-pass reading, fact ledger + gap table, restate-confirm gate, 10 lessons
 │   ├── 12-h3-writing-official-bridge.md # official-guides routing, speaker (Sx) / <scenetrans> / <cutoff>, audio four markers, 14-field folding
